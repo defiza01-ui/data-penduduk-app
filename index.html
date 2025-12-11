@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pengelolaan Data Penduduk</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Aplikasi Data Penduduk Lokal</h1>
+        <p>Data disimpan di browser Anda (localStorage).</p>
+    </header>
+
+    <main>
+        <section class="form-section">
+            <h2>Tambah Penduduk Baru</h2>
+            <form id="pendudukForm">
+                <input type="hidden" id="pendudukId">
+
+                <label for="nik">NIK:</label>
+                <input type="text" id="nik" required placeholder="Masukkan NIK (Wajib)">
+
+                <label for="nama">Nama:</label>
+                <input type="text" id="nama" required placeholder="Masukkan Nama Lengkap">
+
+                <label for="alamat">Alamat:</label>
+                <input type="text" id="alamat" required placeholder="Masukkan Alamat Tinggal">
+
+                <button type="submit" id="submitBtn">Simpan Data</button>
+            </form>
+        </section>
+
+        <section class="data-section">
+            <h2>Daftar Penduduk</h2>
+            <table id="pendudukTable">
+                <thead>
+                    <tr>
+                        <th>NIK</th>
+                        <th>Nama</th>
+                        <th>Alamat</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="pendudukList">
+                    </tbody>
+            </table>
+            <button onclick="clearAllData()">Hapus Semua Data</button>
+        </section>
+    </main>
+
+    <footer>
+        &copy; 2025 Aplikasi CRUD Sederhana
+    </footer>
+
+    <script>
+        // *** LOGIKA JAVASCRIPT UNTUK PENGELOLAAN DATA (CRUD) ***
+        const STORAGE_KEY = 'dataPenduduk';
+
+        document.addEventListener('DOMContentLoaded', loadPenduduk);
+        document.getElementById('pendudukForm').addEventListener('submit', handleFormSubmit);
+
+        function getPenduduk() {
+            // Mengambil data dari localStorage, jika tidak ada, kembalikan array kosong
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function savePenduduk(data) {
+            // Menyimpan array data ke localStorage
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadPenduduk() {
+            // Memuat data dan menampilkannya di tabel
+            const pendudukList = getPenduduk();
+            const listContainer = document.getElementById('pendudukList');
+            listContainer.innerHTML = ''; // Kosongkan tabel sebelum diisi
+
+            if (pendudukList.length === 0) {
+                listContainer.innerHTML = '<tr><td colspan="4">Belum ada data penduduk.</td></tr>';
+                return;
+            }
+
+            pendudukList.forEach(penduduk => {
+                const row = listContainer.insertRow();
+                row.innerHTML = `
+                    <td>${penduduk.nik}</td>
+                    <td>${penduduk.nama}</td>
+                    <td>${penduduk.alamat}</td>
+                    <td>
+                        <button onclick="editPenduduk('${penduduk.id}')" class="btn-edit">Edit</button>
+                        <button onclick="deletePenduduk('${penduduk.id}')" class="btn-delete">Hapus</button>
+                    </td>
+                `;
+            });
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('pendudukId').value;
+            const nik = document.getElementById('nik').value;
+            const nama = document.getElementById('nama').value;
+            const alamat = document.getElementById('alamat').value;
+
+            const pendudukBaru = {
+                nik,
+                nama,
+                alamat
+            };
+
+            let pendudukArray = getPenduduk();
+
+            if (id) {
+                // UPDATE (Edit)
+                pendudukArray = pendudukArray.map(p =>
+                    p.id === id ? { ...pendudukBaru, id: id } : p
+                );
+                alert('Data penduduk berhasil diperbarui!');
+            } else {
+                // CREATE (Tambah Baru)
+                pendudukBaru.id = Date.now().toString(); // ID unik sederhana
+                pendudukArray.push(pendudukBaru);
+                alert('Data penduduk berhasil ditambahkan!');
+            }
+
+            savePenduduk(pendudukArray);
+            document.getElementById('pendudukForm').reset(); // Reset form
+            document.getElementById('pendudukId').value = ''; // Reset ID tersembunyi
+            document.getElementById('submitBtn').textContent = 'Simpan Data'; // Kembalikan teks tombol
+            loadPenduduk(); // Muat ulang tabel
+        }
+
+        function editPenduduk(id) {
+            const pendudukArray = getPenduduk();
+            const targetPenduduk = pendudukArray.find(p => p.id === id);
+
+            if (targetPenduduk) {
+                // Isi formulir dengan data yang akan diedit
+                document.getElementById('pendudukId').value = targetPenduduk.id;
+                document.getElementById('nik').value = targetPenduduk.nik;
+                document.getElementById('nama').value = targetPenduduk.nama;
+                document.getElementById('alamat').value = targetPenduduk.alamat;
+
+                // Ubah teks tombol menjadi "Perbarui Data"
+                document.getElementById('submitBtn').textContent = 'Perbarui Data';
+                
+                // Gulirkan ke atas ke formulir
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function deletePenduduk(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
+                let pendudukArray = getPenduduk();
+                // Filter array, hanya simpan data yang ID-nya tidak sama dengan ID yang dihapus
+                pendudukArray = pendudukArray.filter(p => p.id !== id);
+                
+                savePenduduk(pendudukArray);
+                loadPenduduk();
+                alert('Data penduduk berhasil dihapus!');
+            }
+        }
+
+        function clearAllData() {
+             if (confirm("PERINGATAN! Tindakan ini akan menghapus SEMUA data penduduk yang tersimpan. Lanjutkan?")) {
+                localStorage.removeItem(STORAGE_KEY);
+                loadPenduduk();
+                alert('Semua data penduduk telah dihapus.');
+            }
+        }
+
+    </script>
+</body>
+</html>
